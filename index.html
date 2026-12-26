@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Draaimolen</title>
+<meta name="claude:search" content="Draaimolen is a study game built on the Carousel spaced repetition system, played on a map of the Netherlands. Each finished course unit pumps one of 342 gemeenten dry as a striped tulip field, and each finished course earns a share certificate in a Dutch multinational, up to 25. A windmill with four sails runs the daily review. Also known as a spaced repetition tracker, study planner or habit game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sea:#10429b;--deep:#0a2a6b;--ink:#0b1e4a;--mut:#4b5a80;--paper:#fff;--line:#c9d3ea;--or:#ff7f1f;--red:#c4182b;--blue:#21468b;--grass:#3b8a42;--sky:#bfe4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Berkshire Swash",Georgia,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:10px;background:none}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid #8b9ac2;border-radius:10px;background:#fff}
+textarea{min-height:120px;resize:vertical}label{font-weight:600;display:grid;gap:5px}
+.b{padding:10px 18px;font-weight:700;background:#e4ebfa}.b:hover{background:#d3defa}
+.b.p{background:var(--or);color:#1c0f00}.b.p:hover{background:#ff9340}.b.d{color:var(--red)}
+.b:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mut{color:var(--mut)}.sm{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(430px,.88fr);height:100dvh}
+#map{position:relative;overflow:hidden;background:var(--sea);color:#fff}
+#map svg.nl{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#world{transition:transform .9s cubic-bezier(.3,.8,.3,1);transform-origin:0 0}#world.drag{transition:none}
+.g{fill:#ffffff12;stroke:#ffffff66;stroke-width:.7;vector-effect:non-scaling-stroke}
+.g:hover{fill:#ffffff30}.g.on{stroke:#fff;stroke-width:.9;cursor:pointer}.g.on:hover{filter:brightness(1.1)}
+.g.sel{stroke:#fff;stroke-width:3}.g.rise{animation:rise 1.8s both}@keyframes rise{0%{fill-opacity:0}35%{fill-opacity:.2}100%{fill-opacity:1}}
+.pv{fill:none;stroke:#fff;stroke-opacity:.8;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}
+.lb{fill:#0b1e4a;font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#fff;pointer-events:none}
+.hud{position:absolute;left:max(20px,env(safe-area-inset-left));top:18px;pointer-events:none;max-width:52%}
+.hud{transition:opacity .4s}.hud.away{opacity:0}
+.hud h1{font-size:clamp(34px,4.6vw,60px)}
+.hud .big{font-size:clamp(17px,1.7vw,22px);font-weight:700;margin-top:8px}.hud p{line-height:1.3}
+.zoom{position:absolute;right:14px;bottom:14px;display:grid;gap:6px}.zoom button{width:44px;background:#fff;color:var(--ink);font-size:20px;font-weight:700}
+#tip{position:absolute;pointer-events:none;background:#fff;color:var(--ink);font-weight:600;font-size:14px;padding:4px 10px;border-radius:8px;transform:translate(-50%,-150%);white-space:nowrap}
+#side{background:var(--paper);display:flex;flex-direction:column;overflow:hidden}
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--deep);flex:none}
+nav button{color:#fff;font-weight:600;border-radius:0;padding:12px 2px;font-size:15px}
+nav button[aria-current=true]{background:#fff;color:var(--ink)}
+#view{overflow-y:auto;flex:1;padding-bottom:40px}
+.in{padding:22px clamp(16px,2.4vw,32px);display:grid;gap:18px}.in h2{font-size:34px}.in h3{font-size:23px}
+@media(max-width:899px){#app{display:block;height:auto}#map{height:56vh;min-height:340px}#side{overflow:visible}nav{position:sticky;top:0;z-index:3}#view{overflow:visible}}
+@media(max-width:480px){nav button{font-size:13px}}
+</style>
+<main id="app">
+  <section id="map" aria-label="Map of the Netherlands">
+    <div class="hud"><h1>Draaimolen</h1><p class="big" id="hud1">342 gemeenten under water</p><p id="hud2"></p></div>
+    <div class="zoom"><button data-a="zin" aria-label="Zoom in">+</button><button data-a="zout" aria-label="Zoom out">−</button><button data-a="zall" aria-label="Show the whole country">⤢</button></div>
+    <div id="tip" hidden></div>
+  </section>
+  <section id="side">
+    <nav aria-label="Sections"><button data-v="today">Today</button><button data-v="courses">Courses</button><button data-v="album">Album</button><button data-v="shares">Shares</button><button data-v="logbook">Logbook</button></nav>
+    <div id="view"></div>
+  </section>
+</main>
+<style>
+.scene{display:block;width:100%;height:auto;background:var(--sky)}
+.wk{transition:transform 1.1s cubic-bezier(.4,.1,.2,1)}.wk.spin{animation:sp 9s linear infinite}@keyframes sp{from{rotate:0deg}to{rotate:-360deg}}
+.sails{display:grid;border-block:1.5px solid var(--line)}
+.sails div{display:grid;grid-template-columns:22px 1fr auto;gap:12px;padding:11px 0;align-items:center}
+.sails div+div{border-top:1px solid var(--line)}.sails i{width:22px;height:30px;border:1.5px solid var(--ink);border-radius:3px}
+.sails b{display:block}.sails strong{font-size:22px}.sails .now{background:#fff2e6;box-shadow:0 0 0 8px #fff2e6}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+.seg button{border-radius:0;font-weight:600;padding:6px}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.q{background:#eaf1ff;padding:18px;border-radius:14px;display:grid;gap:8px}.q h2{font-size:30px}
+.leak{background:#dcecff;border-radius:10px;padding:10px 14px}
+.tm{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.bar{height:12px;border-radius:9px;background:#dfe6f6;overflow:hidden}.bar i{display:block;height:100%;background:var(--or)}
+.course{border-top:1.5px solid var(--line);padding-top:14px;display:grid;gap:8px}
+.units{display:flex;flex-wrap:wrap;gap:4px}.units i{width:18px;height:18px;border-radius:4px;border:1.5px solid #8b9ac2}.units i.y{background:var(--grass);border-color:var(--grass)}.units i.l{background:#4aa3ff;border-color:#1465c0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button,.chips span{min-height:36px;padding:5px 11px;border-radius:8px;font-size:14px}
+.chips button{background:#dff0d8;font-weight:700}.chips button.l{background:#b9dcff}.chips span{border:1px dashed #9aa8cc;color:var(--mut)}
+details{border-top:1.5px solid var(--line)}summary{cursor:pointer;padding:12px 0;font-weight:700;display:grid;grid-template-columns:minmax(110px,1fr) 2fr auto;gap:12px;align-items:center;min-height:44px}details>*:not(summary){margin-bottom:14px}
+summary.t{display:list-item}
+.shares{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.sh{border:1.5px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:4px;align-content:start;min-height:138px;text-align:left;color:var(--mut)}
+.sh.on{background:#fff3d9;border-color:#a8741a;color:var(--ink)}.sh svg{width:40px;height:40px}.sh b{font-size:17px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px}.nums b{display:block;font-size:36px;line-height:1}
+.bd{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.bd div{border-radius:10px;padding:12px;border:1.5px dashed #9aa8cc;color:var(--mut);font-size:14px}.bd div.on{background:var(--blue);border:1.5px solid var(--blue);color:#fff}.bd b{display:block;font-size:16px}
+.cal{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}.cal i{aspect-ratio:1;border-radius:4px;background:#e4ebfa}.cal i.y{background:var(--or)}
+dialog{border:0;border-radius:18px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink);background:#fff;overflow-y:auto}
+dialog::backdrop{background:#061a47cc}dialog .in h2{font-size:clamp(28px,6vw,38px)}
+.card{position:relative;overflow:hidden;aspect-ratio:8/5;background:var(--sky)}.card>svg,.card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card>img{opacity:0;transition:opacity .6s}.card>img.ok{opacity:1}
+.card .gr{position:absolute;left:0;right:0;bottom:0;padding:40px 20px 14px;color:#fff;background:linear-gradient(#0000,#04133bd9);font:400 18px/1.05 "Berkshire Swash",Georgia,serif}.card .gr b{display:block;font-weight:400;font-size:clamp(32px,8vw,52px)}
+.card .st{position:absolute;right:14px;top:14px;width:78px;height:92px;background:#fff;padding:6px;outline:3px dotted #fff;outline-offset:-1px}.card .st svg{width:100%;height:100%;background:var(--sea)}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pick button{background:var(--sea);color:#fff;padding:10px;display:grid;gap:4px;justify-items:center;align-content:start;border-radius:14px}.pick button:hover{background:var(--deep)}.pick svg{width:100%;height:110px}.pick b{font-size:16px;line-height:1.15;overflow-wrap:anywhere}
+.cert{margin:14px;padding:26px 20px;background:#fff6e0;border:2px solid #a8741a;outline:1px solid #a8741a;outline-offset:-9px;text-align:center;display:grid;gap:8px;justify-items:center;position:relative;overflow:hidden}.cert .gu{position:absolute;inset:0;width:100%;height:100%;opacity:.28}.cert>*:not(.gu){position:relative}.cert .ic{width:84px;height:84px;color:#7a4d06}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 8px 6px 18px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 24px)}#toast[hidden]{display:none}#toast button{color:#ffc48f;font-weight:700;padding:0 12px}
+@media(max-width:480px){.pick{grid-template-columns:1fr}.pick button{grid-template-columns:70px 1fr;justify-items:start;text-align:left;column-gap:12px}.pick svg{height:60px;grid-row:span 2}}
+</style>
+<dialog id="dlg" aria-live="polite"></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="geo.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
