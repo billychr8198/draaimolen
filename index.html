@@ -89,9 +89,19 @@ summary.t{display:list-item}
 .cal{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}.cal i{aspect-ratio:1;border-radius:4px;background:#e4ebfa}.cal i.y{background:var(--or)}
 dialog{border:0;border-radius:18px;padding:0;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);color:var(--ink);background:#fff;overflow-y:auto}
 dialog::backdrop{background:#061a47cc}dialog .in h2{font-size:clamp(28px,6vw,38px)}
-.card{position:relative;overflow:hidden;aspect-ratio:8/5;background:var(--sky)}.card>svg,.card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.card>img{opacity:0;transition:opacity .6s}.card>img.ok{opacity:1}
+.card{position:relative;overflow:hidden;aspect-ratio:8/5;background:var(--sky)}.card>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* With a photo: the whole picture is shown, and the greeting moves underneath it */
+dialog:has(.ph){width:min(900px,calc(100vw - 24px))}
+.card.ph{aspect-ratio:auto;background:var(--deep)}.card.ph>svg,.card.ph .st{display:none}
+.pb{display:block;position:relative;width:100%;padding:0;border-radius:0;cursor:zoom-in}.pb img{display:block;margin:auto;max-width:100%;max-height:60dvh}
+.pb span{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;align-items:center;background:#fff;color:var(--ink);font-weight:700;padding:9px 14px;border-radius:10px}.pb:focus-visible{outline-offset:-4px}
 .card .gr{position:absolute;left:0;right:0;bottom:0;padding:40px 20px 14px;color:#fff;background:linear-gradient(#0000,#04133bd9);font:400 18px/1.05 "Berkshire Swash",Georgia,serif}.card .gr b{display:block;font-weight:400;font-size:clamp(32px,8vw,52px)}
+.card.ph .gr{position:static;padding:14px 20px 16px;background:var(--deep)}
+#zoomer{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:#050d22;color:#fff;overflow:hidden}
+.zs{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:zoom-in}.zs.in{cursor:grab}.zs.in:active{cursor:grabbing}.zs img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-drag:none}
+.zt{position:absolute;left:max(14px,env(safe-area-inset-left));top:14px;max-width:calc(100% - 90px);background:#050d22cc;padding:8px 14px;border-radius:10px;font-size:14px}.zt b{display:block;font:400 22px/1.15 "Berkshire Swash",Georgia,serif}.zt a{color:#bfe4ff}
+.zb{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;background:#fff;color:var(--ink);border-radius:14px;padding:4px;font-weight:700}.zb button{min-width:48px;font-size:22px}.zb [data-z=fit]{font-size:16px;padding:0 14px}.zb button:hover{background:#e4ebfa}.zb button:disabled{opacity:.35;cursor:default}.zb output{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+.zx{position:absolute;right:max(14px,env(safe-area-inset-right));top:14px;width:48px;height:48px;background:#fff;color:var(--ink);font-size:20px;font-weight:700}
 .card .st{position:absolute;right:14px;top:14px;width:78px;height:92px;background:#fff;padding:6px;outline:3px dotted #fff;outline-offset:-1px}.card .st svg{width:100%;height:100%;background:var(--sea)}
 .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pick button{background:var(--sea);color:#fff;padding:10px;display:grid;gap:4px;justify-items:center;align-content:start;border-radius:14px}.pick button:hover{background:var(--deep)}.pick svg{width:100%;height:110px}.pick b{font-size:16px;line-height:1.15;overflow-wrap:anywhere}
 .cert{margin:14px;padding:26px 20px;background:#fff6e0;border:2px solid #a8741a;outline:1px solid #a8741a;outline-offset:-9px;text-align:center;display:grid;gap:8px;justify-items:center;position:relative;overflow:hidden}.cert .gu{position:absolute;inset:0;width:100%;height:100%;opacity:.28}.cert>*:not(.gu){position:relative}.cert .ic{width:84px;height:84px;color:#7a4d06}
@@ -102,6 +112,7 @@ dialog::backdrop{background:#061a47cc}dialog .in h2{font-size:clamp(28px,6vw,38p
 <div id="toast" role="status" hidden></div>
 <script src="geo.js"></script>
 <script src="art.js"></script>
+<script src="viewer.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

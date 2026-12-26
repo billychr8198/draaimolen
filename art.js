@@ -102,29 +102,32 @@ const shapeSVG = (g, fill) => {const [a,b,c,d]=g[6],p=Math.max(c-a,d-b)*.1;retur
 const guilloche = n => {let d='';for(let k=0;k<7;k++){for(let i=0;i<=120;i++){const t=i/120*Math.PI*2,R=170+34*Math.sin((7+n%6)*t+k*.45);d+=(i?'L':'M')+(300+R*1.55*Math.cos(t)).toFixed(1)+' '+(200+R*Math.sin(t)).toFixed(1)}}return `<svg class="gu" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="#a8741a"/></svg>`};
 
 // Real photos come live from Wikimedia Commons (via Wikidata) when the page is hosted where outside images are allowed.
+// Wikidata has a map or nothing for these gemeenten, so a photo was chosen by hand.
+const PHOTO_FIX = {
+  '0308':'Het kasteel op het landgoed Groeneveld te Baarn. Links oragerie.JPG', '0748':'Bergen op zoom 001.jpg', '0736':'Vinkeveen.JPG',
+  '0160':'Voormalig hoofdkantoor van de Dedemsvaartsche Stoomtramweg-Maatschappij in Dedemsvaart.jpg', '0797':'Heusden Panorama 5.JPG',
+  '0678':'Kapelle (Zeeland, NL) huizen op kerkplein.JPG', '1982':'Sint-Martinuskerk in Cuijk, NL (DSCF7746).jpg', '1895':'Winschoten Burgemeester Schönfeldplein.jpg'};
 const Photo = {
-  map:null, wait:null, off:false,
+  wait:null, off:false,
+  url:(f,px)=>'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width='+px, // Commons sizes: 960, 1280, 1920, 3840
   load(){ if(this.off||window.claude) return Promise.resolve({}); return this.wait ??= (async()=>{
-    try{const c=JSON.parse(localStorage.getItem('draaimolen-photos')||'null'); if(c) return this.map=c}catch(e){}
+    try{const c=JSON.parse(localStorage.getItem('draaimolen-photos')||'null'); if(c) return {...c,...PHOTO_FIX}}catch(e){}
     try{
       const q='SELECT ?c (SAMPLE(?i) AS ?f) WHERE { ?g wdt:P382 ?c; wdt:P18 ?i } GROUP BY ?c';
       const j=await (await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q))).json(), m={};
       for(const b of j.results.bindings) m[b.c.value.replace(/\D/g,'').padStart(4,'0')]=decodeURIComponent(b.f.value.split('FilePath/')[1]);
       if(Object.keys(m).length>100) try{localStorage.setItem('draaimolen-photos',JSON.stringify(m))}catch(e){}
-      return this.map=m;
-    }catch(e){ this.off=true; return {} } })() },
+      return {...m,...PHOTO_FIX};
+    }catch(e){ this.wait=null; return {...PHOTO_FIX} } })() },
   async show(g, card, credit){
     if(window.claude) return; // claude.ai blocks outside images: the drawn postcard stays
-    let f=(await this.load())[g[0]];
-    if(!f) try{ // no Wikidata photo: use the lead picture of the English Wikipedia article, if it is about the Dutch place
-      const w=await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(g[1].replace(/ \(.*/,'').replace("'s-Gravenhage",'The Hague')))).json();
-      const u=w.originalimage?.source||''; if(/Netherlands|Dutch/.test((w.description||'')+(w.extract||''))&&/\.(jpe?g)$/i.test(u)) f=decodeURIComponent(u.split('/').pop());
-    }catch(e){}
-    if(!f||!card.isConnected) return;
-    const im=new Image(); im.alt=''; im.onload=()=>im.classList.add('ok'); im.onerror=()=>im.remove();
-    im.src='https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(f)+'?width=960';
-    card.insertBefore(im, card.querySelector('.gr'));
-    const a=document.createElement('a'); a.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(f); a.target='_blank'; a.rel='noopener'; a.textContent='Photo: Wikimedia Commons'; credit.replaceChildren(a);
+    const f=(await this.load())[g[0]]; if(!f||!card.isConnected) return;
+    const name=g[1].replace(/ \([A-Z]+\.\)$/,''), a=document.createElement('a'); a.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(f); a.target='_blank'; a.rel='noopener'; a.textContent='Photo: Wikimedia Commons';
+    const im=new Image(), b=document.createElement('button'); b.className='pb'; b.setAttribute('aria-label','Open the photo of '+name+' to zoom'); im.alt='Photo of '+name;
+    b.append(im); b.insertAdjacentHTML('beforeend','<span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.500"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg>Zoom</span>');
+    b.onclick=()=>Viewer.open(im,px=>this.url(f,px),name,a);
+    im.onload=()=>{ if(!card.isConnected) return; card.insertBefore(b,card.querySelector('.gr')); card.classList.add('ph'); credit.replaceChildren(a) };
+    im.src=this.url(f,1280);
     try{const j=await (await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=extmetadata&titles='+encodeURIComponent('File:'+f))).json();
       const e=Object.values(j.query.pages)[0].imageinfo[0].extmetadata, who=new DOMParser().parseFromString(e.Artist?.value||'','text/html').body.textContent.trim().slice(0,60);
       a.textContent='Photo: '+[who||'Wikimedia Commons',e.LicenseShortName?.value].filter(Boolean).join(', ')}catch(e){}
